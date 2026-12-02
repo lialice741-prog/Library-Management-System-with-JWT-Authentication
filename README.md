@@ -114,7 +114,7 @@
     │   └── error.ejs                   # 全局错误处理页
     ├── public/                     # 静态资源
     └── package.json
-
+```
 
 ---
 
@@ -139,43 +139,33 @@
 cd backend
 npm install
 npm start
+```
 
----
+后端默认监听 `http://localhost:3000`。
 
-### 快速开始
+后端需要的环境变量（建议放在 `backend/.env` 中）：
 
-1. 准备 MongoDB
-
-本地启动 MongoDB 服务，或使用 MongoDB Atlas 提供的连接串。默认使用：
-mongodb://localhost:27017/library
-
-2. 启动后端
-
-bash
-cd backend
-npm install
-npm start
-后端默认监听 http://localhost:3000。
-
-后端需要的环境变量（建议放在 backend/.env 中）：
-
-env
+```env
 PORT=3000
 MONGODB_URI=mongodb://localhost:27017/library
 TOKEN_SECRET=your-random-secret-here
-3. 启动前端
+```
 
-bash
+### 3. 启动前端
+
+```bash
 cd frontend
 npm install
 npm run dev
-前端默认运行在 http://localhost:5173。
+```
 
-4. 开发代理说明
+前端默认运行在 `http://localhost:5173`。
 
-前端所有接口请求使用相对路径 /api/...，依赖 Vite 的开发代理转发到后端。frontend/vite.config.js 中配置了：
+### 4. 开发代理说明
 
-js
+前端所有接口请求使用相对路径 `/api/...`，依赖 Vite 的开发代理转发到后端。`frontend/vite.config.js` 中配置了：
+
+```js
 server: {
   proxy: {
     '/api': {
@@ -184,10 +174,94 @@ server: {
     },
   },
 },
-开发时必须同时启动后端（3000端口），否则前端发出的 /api 请求会返回 404。
+```
 
-5. 首次使用
+开发时**必须同时启动后端**（3000 端口），否则前端发出的 `/api` 请求会返回 404。
 
-打开浏览器访问 http://localhost:5173（Vue 前端页面），或访问 http://localhost:3000（早期的 EJS 渲染页面）。
-若数据库中尚无管理员账号，需先在后端手动插入一个 role: 'admin' 的用户记录（密码需为哈希值），或通过后端脚本初始化。
-使用管理员账号登录后，可在 Users → Add 页面创建其他用户。
+### 5. 首次使用
+
+1. 打开浏览器访问 `http://localhost:5173`（Vue 前端页面），或访问 `http://localhost:3000`（早期的 EJS 渲染页面）。
+2. 若数据库中尚无管理员账号，需先在后端手动插入一个 `role: 'admin'` 的用户记录（密码需为哈希值），或通过后端脚本初始化。
+3. 使用管理员账号登录后，可在 **Users → Add** 页面创建其他用户。
+
+---
+
+## API 接口
+
+所有接口返回 JSON。除登录外，请求头需要携带 `Authorization: Bearer <token>`。
+
+### 鉴权
+| 方法 | 路径 | 权限 | 说明 |
+|---|---|---|---|
+| POST | `/api/auth/login` | 公开 | 登录，成功返回 `{ token, user }` |
+| POST | `/api/auth/logout` | 登录 | 登出 |
+
+### 图书
+| 方法 | 路径 | 权限 | 说明 |
+|---|---|---|---|
+| GET | `/api/books` | 公开 | 图书列表。Query：`page`、`limit`、`sortBy`、`sortOrder`、`keyword`、`category`、`location` |
+| GET | `/api/books/:id` | 登录 | 图书详情 |
+| POST | `/api/books` | admin | 新增图书 |
+| PUT | `/api/books/:id` | admin | 编辑图书 |
+| DELETE | `/api/books/:id` | admin | 删除图书 |
+| PUT | `/api/books/:id/view` | 登录 | 浏览量 +1 |
+| POST | `/api/books/:id/borrow` | user | 借书 |
+| POST | `/api/books/:id/return` | user | 还书 |
+| GET | `/api/books/:id/check-borrow` | 登录 | 当前用户对该书的借阅状态 |
+| GET | `/api/books/:id/borrow-history` | admin | 图书借阅历史 |
+
+### 用户
+`/api/users` 路由组统一挂载了管理员权限校验。
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/users` | 用户列表（支持分页、搜索、排序） |
+| POST | `/api/users` | 新增用户 |
+| GET | `/api/users/:id` | 用户详情 |
+| PUT | `/api/users/:id` | 编辑用户 |
+| DELETE | `/api/users/:id` | 删除用户 |
+| GET | `/api/users/:id/borrow-history` | 某用户的借阅历史 |
+
+---
+
+## 角色与权限
+
+| 操作 | 游客 | 普通用户(user) | 管理员(admin) |
+|---|:---:|:---:|:---:|
+| 浏览图书列表 / 搜索 | ✅ | ✅ | ✅ |
+| 查看图书详情 | ❌ | ✅ | ✅ |
+| 借书 / 还书 | ❌ | ✅ | ❌ |
+| 新增 / 编辑 / 删除图书 | ❌ | ❌ | ✅ |
+| 用户管理 | ❌ | ❌ | ✅ |
+| 查看借阅历史 | ❌ | ❌ | ✅ |
+
+---
+
+## 开发脚本
+
+### 前端
+| 命令 | 说明 |
+|---|---|
+| `npm run dev` | 启动 Vite 开发服务器（热更新） |
+| `npm run build` | 构建生产包到 `dist/` |
+| `npm run preview` | 本地预览生产构建 |
+| `npm run lint` | ESLint 检查 |
+| `npm run format` | Prettier 格式化 |
+
+### 后端
+| 命令 | 说明 |
+|---|---|
+| `npm start` | 启动 Express 服务 |
+
+---
+
+## 构建与部署
+
+1. 前端构建：在 `frontend` 目录执行 `npm run build`，产物位于 `frontend/dist/`。
+2. 后端部署：将 `backend` 部署到 Node 环境，设置 `PORT`、`MONGODB_URI`、`TOKEN_SECRET` 等环境变量。
+3. 生产环境需将前端静态文件（`dist/`）交由 Nginx 或后端静态服务托管，并将 `/api` 反向代理到后端。
+
+---
+
+## License
+
+课程项目，未指定 License。
