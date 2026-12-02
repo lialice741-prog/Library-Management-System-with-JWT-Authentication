@@ -124,7 +124,7 @@ MongoDB：6.x 以上（本地或 MongoDB Atlas 均可）
 
 ---
 
-##快速开始
+### 快速开始
 
 1. 准备 MongoDB
 
