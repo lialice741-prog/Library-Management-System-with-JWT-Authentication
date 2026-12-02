@@ -116,11 +116,29 @@
     └── package.json
 
 
-环境要求：
-Node.js：^20.19.0 或 >=22.12.0（Vite 7 的要求）
-npm：10 及以上
-MongoDB：6.x 以上（本地或 MongoDB Atlas 均可）
+---
 
+## 环境要求
+
+- **Node.js**：`^20.19.0` 或 `>=22.12.0`（Vite 7 的要求）
+- **npm**：10 及以上
+- **MongoDB**：6.x 以上（本地或 MongoDB Atlas 均可）
+
+---
+
+## 快速开始
+
+### 1. 准备 MongoDB
+
+本地启动 MongoDB 服务，或使用 MongoDB Atlas 提供的连接串。默认使用：
+`mongodb://localhost:27017/library`
+
+### 2. 启动后端
+
+```bash
+cd backend
+npm install
+npm start
 
 ---
 
