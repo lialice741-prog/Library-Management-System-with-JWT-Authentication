@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Borrow Books!</title>
+    <link rel='stylesheet' href='/stylesheets/style.css' />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+
+
+    <style>
+        .card {
+            max-height: 400px;
+            margin-bottom: 10px;
+        }
+
+        .card-img-top {
+            height: 180px;
+            object-fit: cover;
+        }
+    </style>
+
+
+
+</head>
+
+<body id="app">
+    <nav class="navbar navbar-expand-lg bg-body-tertiary">
+        <div class="container-fluid">
+            <a class="navbar-brand">Online library</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false"
+                aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link active" aria-current="page" href="/">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/books">Books</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/search">Search</a>
+                      </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <nav aria-label="breadcrumb" class="d-flex justify-content-between align-items-center p-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item "><a href="#" class="text-decoration-none">Books</a></li>
+            <li class="breadcrumb-item active" aria-current="page"> </li>
+        </ol>
+        <div class="d-grid gap-2 d-md-flex justify-content-md-end my-3">
+            <a href="/book/add" class="btn btn-primary">Add</a>
+        </div>
+    </nav>
+
+    <div class="row row-cols-1 row-cols-md-3 row-cols-lg-3 g-2 ">
+        <% for (var book of books) { %>
+            <div class="col ">
+                <div class="card d-flex">
+                    <a href="/book/detail/<%= book._id %>" class="text-decoration-none">
+                        <img src="<%= book.coverImage %>" class="card-img-top" alt="<%= book.title %>" >
+                    </a>
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <%= book.title %>
+                        </h5>
+                        <p class="card-text">
+                            <%= book.description %>
+                        </p>
+                        <div class="update-time">
+                            <% 
+                                let timeAgo = '';
+                                if (book.updatedAt) {
+                                    const updated = new Date(book.updatedAt);
+                                    const now = new Date();
+                                    const sec = now - updated;
+                                    const mins = Math.floor(sec / 60000);
+                                    const hours = Math.floor(sec / 3600000);
+                                    const days = Math.floor(sec / 86400000);
+                                    
+                                     if (mins < 60) {
+                                        timeAgo = "Last updated " + mins + " minutes" + (mins === 1 ? '' : 's') + " ago";  
+                                    } else if (hours < 24) {
+                                        timeAgo = "Last updated " + hours + " hour" + (hours === 1 ? '' : 's') + " ago";
+                                    } else {
+                                        timeAgo = "Last updated " + days + " day" + (days ===1 ? '' : 's') + " ago";
+                                    }
+                                }
+                            %>
+                            <% if (book.updatedAt) { %>
+                                <small><%= timeAgo %></small>
+                            <% } %>
+                        
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end my-3">
+                            <a href="/book/edit/<%= book._id %>" class="btn btn-outline-primary me-md-2 ">Edit</a>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            <% } %>
+    </div>
+
+    <nav aria-label="Page navigation">
+        <ul class="pagination">
+            <li class="page-item <%= page === 1 ? 'disabled' : '' %>">
+                <a class="page-link" 
+                   href="<%= page === 1 ? '#' : '/books?page=' + (page - 1) %>">
+                    Previous
+                </a>
+            </li>
+            
+            <% 
+                let totalPages = Math.ceil(total / limit);
+                let startPage, endPage;
+
+                if (totalPages <= 3) {
+                    startPage = 1;
+                    endPage = totalPages;
+                } else {
+                    if (page === 1) {
+                        startPage = 1;
+                        endPage = 3;
+                    } else if (page === totalPages) {
+                        startPage = totalPages - 2;
+                        endPage = totalPages;
+                    } else {
+                        startPage = page - 1;
+                        endPage = page + 1;
+                    }
+                }
+                
+                for (let i = startPage; i <= endPage; i++) { %>
+                    <li class="page-item <%= i === page ? 'active' : '' %>">
+                        <a class="page-link" href="/books?page=<%= i %>">
+                            <%= i %>
+                        </a>
+                    </li>
+                <% } %>
+
+            
+            <li class="page-item <%= page === Math.ceil(total / limit) ? 'disabled' : '' %>">
+                <a class="page-link" 
+                   href="<%= page === Math.ceil(total / limit) ? '#' : '/books?page=' + (page + 1) %>">
+                    Next
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <script>
+      
+        // A function to fetch a booking
+        async function getBook(id) {
+            // fetch the booking
+            const response = await fetch(`/api/books/${id}`);
+            // convert the response to json
+            const json = await response.json();
+            // return the json
+            return json;
+        }
+
+        // A function to render a booking
+        function renderBook(book) {
+            document.querySelector("#inputEmail3").value = book.title || "";
+            document.querySelector("#inputDescription").value = book.description || "";
+            document.querySelector("#inputIsbn3").value = book.isbn || "";
+            document.querySelector("#inputAuthor3").value = book.author || "";
+            document.querySelector("#inputYear3").value = book.year || "";
+            document.querySelector("#inputImage3").value = book.coverImage || "";
+            document.querySelector("#inputPublisher3").value = book.publisher || "";
+            document.querySelector("#location").value = book.location || "";
+            document.querySelector("#category").value = book.category || "";
+            document.querySelector("#gridCheck1").checked = book.isHighlighted || false;
+        }
+
+        // A function to render the booking
+        async function render() {
+            // get the id from the url
+            const urlParams = new URLSearchParams(window.location.search);
+            let id = urlParams.get("id")
+            // get the booking
+            const booking = await getBooking(id);
+            // render the booking
+            renderBook(books);
+        }
+
+        render()
+
+        // A function to update a booking with www-form-urlencoded data
+        async function updateBooking(id, book) {
+
+            const response = await fetch(`/api/books/${id}`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: new URLSearchParams(book)
+            });
+            // convert the response to json
+            const json = await response.json();
+            // return the json
+            return json;
+        }
+
+        // A function to handle the form submission and display the response
+        async function handleSubmit(event) {
+            // prevent the default behaviour
+            event.preventDefault();
+            // get the id from the url
+            const urlParams = new URLSearchParams(window.location.search);
+            let id = urlParams.get("id")
+            // get the form data
+            const formData = new FormData(event.target);
+            // update the booking
+            const updatedBooking = await updateBooking(id, formData);
+            // display the response
+            alert(JSON.stringify(updatedBooking));
+        }
+
+        // A function to delete a booking
+        async function deleteBooking(id) {
+            // fetch the booking
+            const response = await fetch(`/api/books/${id}`, {
+                method: 'DELETE'
+            });
+            // convert the response to json
+            const json = await response.json();
+            // return the json
+            return json;
+        }
+
+        // A function to display a confirm box for delete, display the response and redirect to the bookings page
+        async function handleDelete() {
+            // get the id from the url
+            const urlParams = new URLSearchParams(window.location.search);
+            let id = urlParams.get("id")
+            // display a confirm box
+            if (confirm(`Are you sure you want to delete book ${id}?`)) {
+                // delete the booking
+                const deletedBooking = await deleteBooking(id);
+                // display the response
+                alert(JSON.stringify(deletedBooking));
+                // redirect to the bookings page
+                window.location.href = "/search.html";
+            }
+        }
+        
+    </script>
+
+    <script type="module">
+        import { createApp } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.js'
+
+        createApp({
+            data() {
+                return {
+                    // message: 'Hello Vue!'
+                    book: {
+                        title: '',
+                        coverImage: '',
+                        description: '',
+                        isbn:'',
+                        author: '',
+                        publisher:'',
+                        year: '',
+                        category:'',
+                        location: '',
+                        isHighlighted: false
+                    }
+                }
+            }
+        }).mount('#app')
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+
+</html>

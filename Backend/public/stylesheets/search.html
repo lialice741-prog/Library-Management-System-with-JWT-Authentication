@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Search Books</title>
+    <link rel='stylesheet' href='/stylesheets/style.css' />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <style>
+        .card { max-height: 400px; margin-bottom: 10px; }
+        .card-img-top { height: 180px; object-fit: cover; }
+        .search-form { margin: 20px 0; padding: 20px; background: #f8f9fa; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg bg-body-tertiary">
+        <div class="container-fluid">
+            <a class="navbar-brand">Online library</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false"
+                aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link active" aria-current="page" href="/">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/books">Books</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/search.html">Search</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <nav aria-label="breadcrumb" class="d-flex justify-content-between align-items-center p-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/books" class="text-decoration-none">Books</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Search</li>
+        </ol>
+    </nav>
+
+    <div class="container search-form">
+        <form id="searchForm" class="row g-3">
+            <div class="col-md-4">
+                <label for="keyword" class="form-label">Keyword</label>
+                <input type="text" class="form-control" id="keyword" placeholder="Search title/author/ISBN">
+            </div>
+            <div class="col-md-3">
+                <label for="category" class="form-label">Category</label>
+                <select class="form-select" id="category">
+                    <option value="">All Categories</option>
+                    <option value="Science">Science</option>
+                    <option value="Technology">Technology</option>
+                    <option value="Arts">Arts</option>
+                    <option value="Literature">Literature</option>
+                    <option value="History">History</option>
+                    <option value="Philosophy">Philosophy</option>
+                    <option value="Psychology">Psychology</option>
+                    <option value="Health">Health</option>
+                    <option value="Law">Law</option>
+                    <option value="Education">Education</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="location" class="form-label">Shelf Location</label>
+                <select class="form-select" id="location">
+                    <option value="">All Locations</option>
+                    <option value="Shelf A1">A1</option>
+                    <option value="Shelf A2">A2</option>
+                    <option value="Shelf A3">A3</option>
+                    <option value="Shelf B1">B1</option>
+                    <option value="Shelf B2">B2</option>
+                    <option value="Shelf B3">B3</option>
+                    <option value="Shelf C1">C1</option>
+                    <option value="Shelf C2">C2</option>
+                    <option value="Shelf C3">C3</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">Search</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="container">
+        <div class="row row-cols-1 row-cols-md-3 row-cols-lg-3 g-2" id="booksContainer">
+        </div>
+
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center" id="pagination">
+            </ul>
+        </nav>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+   
+   <script>
+        let currentPage = 1;
+        const limit = 6; 
+        let searchParams = {}; 
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('searchForm').addEventListener('submit', (e) => {
+                e.preventDefault(); 
+                
+                searchParams = {
+                    keyword: document.getElementById('keyword').value.trim(),
+                    category: document.getElementById('category').value,
+                    location: document.getElementById('location').value
+                };
+                currentPage = 1;
+                fetchBooks();
+            });
+
+            fetchBooks();
+        });
+
+        async function fetchBooks() {
+            try {
+                const url = new URL('/api/books', window.location.origin);
+                url.searchParams.set('page', currentPage);
+                url.searchParams.set('limit', limit);
+                url.searchParams.set('sortBy', 'createdAt'); 
+                url.searchParams.set('sortOrder', 'desc');
+
+                if (searchParams.keyword) url.searchParams.set('keyword', searchParams.keyword);
+                if (searchParams.category) url.searchParams.set('category', searchParams.category);
+                if (searchParams.location) url.searchParams.set('location', searchParams.location);
+
+                const response = await fetch(url.toString());
+                if (!response.ok) throw new Error('Failed to load books');
+                const data = await response.json();
+
+            
+                renderBooks(data.books);
+                renderPagination(data.pagination);
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('booksContainer').innerHTML = 
+                    '<p class="text-danger text-center col-12">Failed to load books</p>';
+            }
+        }
+
+        function renderBooks(books) {
+            const container = document.getElementById('booksContainer');
+            container.innerHTML = '';
+
+            if (books.length === 0) {
+                container.innerHTML = '<p class="text-center col-12">No books found</p>';
+                return;
+            }
+
+            books.forEach(book => {
+                let timeAgo = '';
+                if (book.updatedAt) {
+                    const updated = new Date(book.updatedAt);
+                    const now = new Date();
+                    const sec = now - updated;
+                    const mins = Math.floor(sec / 60000);
+                    const hours = Math.floor(sec / 3600000);
+                    const days = Math.floor(sec / 86400000);
+                    
+                    if (mins < 60) {
+                        timeAgo = `Last updated ${mins} minute${mins === 1 ? '' : 's'} ago`;
+                    } else if (hours < 24) {
+                        timeAgo = `Last updated ${hours} hour${hours === 1 ? '' : 's'} ago`;
+                    } else {
+                        timeAgo = `Last updated ${days} day${days === 1 ? '' : 's'} ago`;
+                    }
+                }
+
+                const card = `
+                    <div class="col">
+                        <div class="card d-flex">
+                            <a href="/book/detail/${book._id}" class="text-decoration-none">
+                                <img src="${book.coverImage || 'https://via.placeholder.com/180x180?text=No+Cover'}" 
+                                     class="card-img-top" alt="${book.title}">
+                            </a>
+                            <div class="card-body">
+                                <h5 class="card-title">${book.title}</h5>
+                                <p class="card-text">${book.description || 'No description'}</p>
+                                <div class="update-time">
+                                    <small>${timeAgo}</small>
+                                </div>
+                                <div class="d-grid gap-2 d-md-flex justify-content-md-end my-3">
+                                    <a href="/book/edit/${book._id}" class="btn btn-outline-primary me-md-2">Edit</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += card;
+            });
+        }
+
+        function renderPagination(pagination) {
+            const paginationEl = document.getElementById('pagination');
+            paginationEl.innerHTML = '';
+            const { page, totalPages, hasPrev, hasNext } = pagination;
+
+            const prevLi = document.createElement('li');
+            prevLi.className = `page-item ${hasPrev ? '' : 'disabled'}`;
+            prevLi.innerHTML = `<a class="page-link" href="#" onclick="changePage(${page - 1})">Previous</a>`;
+            paginationEl.appendChild(prevLi);
+
+            let startPage = 1;
+            let endPage = totalPages;
+            if (totalPages > 3) {
+                if (page === 1) {
+                    startPage = 1;
+                    endPage = 3;
+                } else if (page === totalPages) {
+                    startPage = totalPages - 2;
+                    endPage = totalPages;
+                } else {
+                    startPage = page - 1;
+                    endPage = page + 1;
+                }
+            }
+
+            
+            for (let i = startPage; i <= endPage; i++) {
+                const li = document.createElement('li');
+                li.className = `page-item ${i === page ? 'active' : ''}`;
+                li.innerHTML = `<a class="page-link" href="#" onclick="changePage(${i})">${i}</a>`;
+                paginationEl.appendChild(li);
+            }
+
+            const nextLi = document.createElement('li');
+            nextLi.className = `page-item ${hasNext ? '' : 'disabled'}`;
+            nextLi.innerHTML = `<a class="page-link" href="#" onclick="changePage(${page + 1})">Next</a>`;
+            paginationEl.appendChild(nextLi);
+        }
+
+        
+        function changePage(page) {
+            currentPage = page;
+            fetchBooks();
+            window.scrollTo(0, 0);
+        }
+    </script>
+</body>
+</html>
